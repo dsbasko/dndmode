@@ -319,6 +319,8 @@ session ends.
 
 - Type the unlock code (default `Ctrl+Option+Cmd+X`). There is no prompt and no
   feedback - just type it; the shield ends the moment the tail matches.
+- Rest an enrolled finger on the Touch ID sensor - touch it, do not press it. On
+  by default; see [Touch ID](#touch-id) to turn it off.
 - Press `Ctrl-C` (or send `SIGTERM`/`SIGHUP`) in the terminal running dndmode.
 - Set a deadline with `--timer` and let it expire.
 
@@ -637,6 +639,21 @@ unlock_code: Ctrl+Option+Cmd+X
 # Ignored entirely in overlay_style 'none'. Per-run override: --focus=true|false
 # focus: false
 
+# --- touch_id ----------------------------------------------------------------
+# Touch ID as a second way to lower the shield, next to the unlock code.
+#   true  : a matched fingerprint lowers the shield (default). Rest a finger on
+#           the sensor - touch it, do not press it. The unlock code keeps
+#           working either way; it is the way out when Touch ID is not
+#           available (lid closed on an external display) or is locked out
+#           after too many failed attempts.
+#   false : only the unlock code lowers the shield.
+# ANY fingerprint enrolled for this macOS account unlocks, not only yours -
+# check System Settings -> Touch ID & Password. A wrong finger is silent: the
+# system prompt is hidden under the shield.
+# Ignored entirely in overlay_style 'none'. --watch re-reads it on every
+# activation.
+# touch_id: true
+
 # --- debug -------------------------------------------------------------------
 # Console output gate.
 #   false : SILENT (default). Nothing is printed to stdout / stderr; outcome is
@@ -937,6 +954,36 @@ steps 4, 6 and 7 run after it, and on a first run they can leave a freshly
 created config behind. Every one of these is silent without `--debug` - the exit
 code is the whole message.
 
+### Touch ID
+
+On a Mac with Touch ID - the MacBook sensor or a Magic Keyboard with Touch ID -
+a matched fingerprint lowers the shield, next to the unlock code. Rest your
+finger on the sensor; **touch it, do not press it**. It is on by default; to
+turn it off, set
+
+```yaml
+touch_id: false
+```
+
+- **The unlock code stays.** Touch ID is a second way out, not a replacement:
+  dndmode still refuses to start without a usable unlock code. The code is the
+  way out when Touch ID is unavailable - the lid closed on an external display -
+  or locked out: after five failed matches macOS disables Touch ID until the
+  account password is entered, and a session that is already up keeps working
+  with the code.
+- **Any enrolled finger unlocks**, not only yours. If someone else's fingerprint
+  is enrolled for your macOS account, they can lower the shield too. Check
+  System Settings → Touch ID & Password, or set `touch_id: false`.
+- **Silent on a wrong finger.** The system Touch ID prompt is drawn under the
+  shield, so a finger that does not match shows nothing. The prompt may flash
+  for a moment as the shield comes down.
+- Biometrics only: neither the account password nor an Apple Watch is accepted.
+- Unavailable at start is not an error. dndmode says so under `--debug`, keeps
+  running, and arms Touch ID as soon as it becomes available.
+- `--watch` re-reads `touch_id` on every activation, so the change applies to
+  the next shield without restarting the watcher.
+- Ignored in `overlay_style: none`, which has no shield to lower.
+
 ### Focus / Do Not Disturb
 
 Focus is off by default and opt-in for one reason: macOS syncs it across your Apple
@@ -1112,6 +1159,8 @@ only thing it tells you.
 ### What dndmode does not protect against
 
 - Touch ID / biometric unlock (impossible to block without root).
+- Anyone whose fingerprint is enrolled for your macOS account, while `touch_id`
+  is on (the default) - see [Touch ID](#touch-id).
 - Power-button hold (hard shutdown) and Recovery mode (Cmd+R at boot).
 - Hardware keyloggers or DMA over Thunderbolt.
 - Malware running as root.
@@ -1137,6 +1186,7 @@ only thing it tells you.
 | Awake lock (IOPMAssertion) | System and display idle sleep | Display kept awake by default; `allow_display_sleep` flips it. |
 | Audio mute | Notification sounds and beeps | On by default, restored on exit; skipped in `none` mode. |
 | Focus/DND | Notification banners | Opt-in; DND syncs to iPhone over iCloud. |
+| Touch ID | A second way to lower the shield | On by default (`touch_id`); the unlock code always works too. |
 
 dndmode is a soft-lock for cooperative environments, not red-team-grade hardware
 protection. Use it at your own risk.

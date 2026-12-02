@@ -92,6 +92,7 @@ var migratableKeys = []string{
 	"allow_display_sleep",
 	"mute",
 	"focus",
+	"touch_id",
 	"debug",
 }
 

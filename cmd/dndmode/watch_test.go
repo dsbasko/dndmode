@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -141,6 +142,40 @@ func TestRunOneWatchSession_PicksUpANewUnlockCode(t *testing.T) {
 	}
 	if v.Match(stepsToEvents(oldSteps)) {
 		t.Error("refreshed verifier still matches the OLD unlock code")
+	}
+}
+
+// TestRunOneWatchSession_PicksUpTouchIDToggle: touch_id is an unlock path, so
+// it is refreshed with the secret. Turning it off in the file while the
+// watcher waits must take effect on the very next shield — a stale "on" would
+// keep a way past the shield the user just removed — and turning it back on
+// (by deleting the line) must restore the default.
+func TestRunOneWatchSession_PicksUpTouchIDToggle(t *testing.T) {
+	h := newWatchHarness(t, "unlock_code: s w o r d f i s h\n")
+	cfg, v, fp := h.loadInto(t)
+	if !config.NormalizeTouchID(cfg.TouchID) {
+		t.Fatal("touch_id absent should default to enabled")
+	}
+
+	if err := os.WriteFile(h.cfgPath, []byte("unlock_code: s w o r d f i s h\ntouch_id: false\n"), 0o600); err != nil {
+		t.Fatalf("rewrite config: %v", err)
+	}
+	var seen []bool
+	d := h.deps(&cfg, &v, &fp)
+	inner := d.session
+	d.session = func(ctx context.Context, cancel context.CancelFunc, rs *state.RestoreState, own bool) int {
+		seen = append(seen, config.NormalizeTouchID(cfg.TouchID))
+		return inner(ctx, cancel, rs, own)
+	}
+	runOneWatchSession(t.Context(), d)
+
+	if err := os.WriteFile(h.cfgPath, []byte("unlock_code: s w o r d f i s h\n"), 0o600); err != nil {
+		t.Fatalf("rewrite config: %v", err)
+	}
+	runOneWatchSession(t.Context(), d)
+
+	if want := []bool{false, true}; !slices.Equal(seen, want) {
+		t.Fatalf("touch_id seen by sessions = %v, want %v", seen, want)
 	}
 }
 

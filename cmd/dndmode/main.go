@@ -39,6 +39,7 @@ import (
 	"github.com/dsbasko/dndmode/internal/config"
 	"github.com/dsbasko/dndmode/internal/config/hotkey"
 	"github.com/dsbasko/dndmode/internal/macos/audiomute"
+	"github.com/dsbasko/dndmode/internal/macos/biometric"
 	"github.com/dsbasko/dndmode/internal/macos/caffeinate"
 	"github.com/dsbasko/dndmode/internal/macos/cocoa"
 	"github.com/dsbasko/dndmode/internal/macos/eventtap"
@@ -1489,7 +1490,30 @@ func run() int {
 			_, _ = fmt.Fprintf(errW, "dndmode: install eventtap subsystems failed: %v\n", err)
 			return exitPlatformErr
 		}
-		rs.Push(tapRel) // released FIRST in LIFO (Name == "eventtap")
+		rs.Push(tapRel) // released right after Touch ID in LIFO (Name == "eventtap")
+
+		// --- Step 17.5: Touch ID, a second unlock trigger (touch_id, default on) ---
+		// Not a second Verifier: a matched fingerprint makes the same
+		// non-blocking send on the same sink the unlock-code poller uses, and the
+		// shutdown from there is identical. The unlock code stays mandatory — the
+		// ErrEmptyUnlockCode gate above is untouched — because Touch ID can vanish
+		// mid-session (lid closed onto an external display, lockout after five
+		// wrong fingers) and the code is then the only way out.
+		//
+		// Pushed AFTER the tap so LIFO releases it FIRST: the in-flight
+		// evaluation is cancelled, and its hidden system prompt taken down, while
+		// the shield is still up.
+		//
+		// cfg.TouchID is read here, at session time, on purpose: in --watch
+		// runOneWatchSession refreshes it from the file before every activation,
+		// so `touch_id: false` takes effect on the next shield. Unavailable right
+		// now is not an error — the loop waits for it and logs that once (WARN,
+		// debug-gated). There is deliberately no synchronous probe here: it would
+		// hold up the timer and the run loop below on a LocalAuthentication round
+		// trip.
+		if config.NormalizeTouchID(cfg.TouchID) {
+			rs.Push(biometric.Start(sup.ExitTrigger(), log)) // released FIRST in LIFO (Name == "touch-id")
+		}
 
 		// --- Step 18.0 (Phase 4 — acceptance test hook) ---
 		// Production-safe env-var-guarded panic injection. Used ONLY by
@@ -1770,10 +1794,13 @@ func runOneWatchSession(parent context.Context, d watchSessionDeps) {
 	// is no watcher and no subscription, and Load still happens exactly once
 	// per session. What changed is the number of sessions.
 	//
-	// Only the SECRET is refreshed. Look and behaviour (overlay style, mute,
-	// focus, timer) stay as resolved at startup, because those were merged with
-	// command-line flags whose precedence cannot be re-derived from the file
-	// alone — and getting them stale costs a wrong colour, not a lockout.
+	// Only the UNLOCK PATHS are refreshed: the secret and touch_id. Look and
+	// behaviour (overlay style, mute, focus, timer) stay as resolved at startup,
+	// because those were merged with command-line flags whose precedence cannot
+	// be re-derived from the file alone — and getting them stale costs a wrong
+	// colour, not a lockout. touch_id has no flag, so the file is its only
+	// source; a stale "on" would keep a way past the shield that the user has
+	// just turned off.
 	if cfg, raw, _, err := d.loader.LoadWithSource(); err != nil {
 		d.fail("config is no longer readable: %v", err)
 		return
@@ -1785,6 +1812,7 @@ func runOneWatchSession(parent context.Context, d watchSessionDeps) {
 		d.cfg.Hotkey = cfg.Hotkey
 		d.cfg.UnlockSalt = cfg.UnlockSalt
 		d.cfg.UnlockHash = cfg.UnlockHash
+		d.cfg.TouchID = cfg.TouchID
 		*d.unlockVerifier = verifier
 		*d.cfgFingerprint = configFingerprintOf(raw)
 	}

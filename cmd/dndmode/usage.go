@@ -20,10 +20,11 @@ const usageText = `dndmode - lock an unattended Mac without stopping the work it
 
 Covers every display with a full-screen shield, blocks the keyboard and trackpad,
 keeps the Mac awake and mutes it; background processes keep running. The shield
-comes down when the unlock code from the config is typed - silently, no prompt.
+comes down when the unlock code from the config is typed - silently, no prompt -
+or on a matched Touch ID fingerprint (config touch_id, on by default).
 
 Usage:
-  dndmode [flags]            lock now; runs until the unlock code, a signal or --timer
+  dndmode [flags]            lock now; runs until the unlock code, Touch ID, a signal or --timer
   dndmode --watch [flags]    wait in the background for activate_hotkey, lock on each press
   dndmode --status           report the background watch process (exit 0 running, 9 not)
   dndmode --kill             stop the background watch process

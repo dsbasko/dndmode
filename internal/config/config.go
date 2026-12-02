@@ -305,6 +305,15 @@ type Config struct {
 	// which syncs across the user's Apple devices via iCloud. The audio mute
 	// above replaces Focus's only local contribution (silencing sounds).
 	Focus bool `yaml:"focus"`
+	// TouchID is a *bool for the same reason Mute is: an ABSENT key must
+	// default to TRUE (Touch ID lowers the shield next to the unlock code),
+	// and only an explicit `touch_id: false` turns it off. nil => true via
+	// NormalizeTouchID. It is an UNLOCK PATH, not a look: --watch re-reads it
+	// on every activation together with the secret, so turning it off in the
+	// file takes effect on the next shield without restarting the watcher.
+	// It never replaces the unlock code — a config without a usable code
+	// still refuses to start (see internal/macos/biometric).
+	TouchID *bool `yaml:"touch_id"`
 	// Debug default false makes dndmode SILENT: it emits NOTHING to stdout or
 	// stderr (no banners, no diagnostics, no slog logging) and communicates
 	// outcome only through the process exit code. `debug: true` un-silences the
@@ -339,6 +348,16 @@ func NormalizeMute(m *bool) bool {
 		return true
 	}
 	return *m
+}
+
+// NormalizeTouchID is the single source of the nil=>true rule for the
+// touch_id toggle, mirroring NormalizeMute: an absent key enables Touch ID,
+// an explicit `touch_id: false` disables it.
+func NormalizeTouchID(v *bool) bool {
+	if v == nil {
+		return true
+	}
+	return *v
 }
 
 // ValidateOverlayStyle accepts "" (treated as black), "black", "matrix",
@@ -1071,6 +1090,21 @@ unlock_code: %s
 #           exit code 6.
 # Ignored entirely in overlay_style 'none'. Per-run override: --focus=true|false
 # focus: false
+
+# --- touch_id ----------------------------------------------------------------
+# Touch ID as a second way to lower the shield, next to the unlock code.
+#   true  : a matched fingerprint lowers the shield (default). Rest a finger on
+#           the sensor - touch it, do not press it. The unlock code keeps
+#           working either way; it is the way out when Touch ID is not
+#           available (lid closed on an external display) or is locked out
+#           after too many failed attempts.
+#   false : only the unlock code lowers the shield.
+# ANY fingerprint enrolled for this macOS account unlocks, not only yours -
+# check System Settings -> Touch ID & Password. A wrong finger is silent: the
+# system prompt is hidden under the shield.
+# Ignored entirely in overlay_style 'none'. --watch re-reads it on every
+# activation.
+# touch_id: true
 
 # --- debug -------------------------------------------------------------------
 # Console output gate.

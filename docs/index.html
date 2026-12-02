@@ -426,6 +426,20 @@ details[open]{border-color:var(--border-strong);background:var(--surface-card-ho
 </div>
 </div>
 
+<div style="max-width:840px;margin:var(--section-lead-gap) auto 0;padding-top:var(--grid-gap);border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:12px">
+<h3 style="margin:0;font-size:var(--size-h3);line-height:1.25;letter-spacing:-0.02em;font-weight:600;color:var(--text-strong)"><span data-l="ru">Или&nbsp;просто приложи палец</span><span data-l="en">Or just rest a finger</span></h3>
+<code style="font-size:12.5px">touch_id: true</code>
+</div>
+<p data-l="ru" style="margin:0;font-size:15px;line-height:1.6;color:var(--text-body)">На&nbsp;Mac с&nbsp;Touch ID щит опускает и&nbsp;совпавший отпечаток: датчик MacBook или&nbsp;Magic Keyboard с&nbsp;Touch ID. Палец нужно приложить, а&nbsp;не&nbsp;нажимать кнопку. Включено по&nbsp;умолчанию, выключается строкой <code style="font-size:12px">touch_id: false</code> в&nbsp;конфиге. Unlock code при&nbsp;этом остаётся и&nbsp;работает всегда. Без&nbsp;него dndmode по-прежнему не&nbsp;стартует.</p>
+<p data-l="en" style="margin:0;font-size:15px;line-height:1.6;color:var(--text-body)">On a Mac with Touch ID, a matched fingerprint lowers the shield too: the MacBook sensor or a Magic Keyboard with Touch ID. Rest the finger; do not press the button. On by default; <code style="font-size:12px">touch_id: false</code> in the config turns it off. The unlock code stays and always works. dndmode still refuses to start without one.</p>
+<div style="display:flex;flex-direction:column;gap:8px">
+<h4 style="margin:0;font-size:15px;font-weight:600;color:var(--status-warn)"><span data-l="ru">Подойдёт любой отпечаток из&nbsp;твоей учётной записи</span><span data-l="en">Any fingerprint enrolled for your account works</span></h4>
+<p data-l="ru" style="margin:0;font-size:14px;line-height:1.6;color:var(--text-body)">Если в&nbsp;учётной записи macOS зарегистрирован чужой палец, его владелец тоже опустит щит. Проверь System Settings → Touch ID &amp; Password или&nbsp;выключи <code style="font-size:12px">touch_id</code>. Неверный палец ничего не&nbsp;показывает: системный запрос Touch ID нарисован под&nbsp;щитом. Пароль учётной записи и&nbsp;Apple Watch не&nbsp;принимаются. После пяти неудачных попыток macOS отключает Touch ID, и&nbsp;выйти можно только по&nbsp;коду. То&nbsp;же, когда крышка закрыта и&nbsp;работает внешний монитор.</p>
+<p data-l="en" style="margin:0;font-size:14px;line-height:1.6;color:var(--text-body)">If someone else's finger is enrolled for your macOS account, they can lower the shield too. Check System Settings → Touch ID &amp; Password, or turn <code style="font-size:12px">touch_id</code> off. A wrong finger shows nothing: the system Touch ID prompt is drawn under the shield. Neither the account password nor an Apple Watch is accepted. After five failed matches macOS disables Touch ID, and the code is the only way out. The same goes for a closed lid on an external display.</p>
+</div>
+</div>
+
 </div>
 </section>
 

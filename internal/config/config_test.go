@@ -2324,3 +2324,48 @@ func TestLoader_Load_AgreesWithLoadWithSource(t *testing.T) {
 		t.Errorf("Load unlock_code = %q, LoadWithSource = %q", cfg2.UnlockCode, cfg1.UnlockCode)
 	}
 }
+
+// touch_id follows the mute nil=>true rule: absent (and the shipped template,
+// which only mentions it in a comment) => enabled, `touch_id: false` => off.
+// yaml.Strict() must accept the key.
+func TestLoader_Load_ParsesTouchID(t *testing.T) {
+	tests := []struct {
+		name     string
+		yamlBody string
+		want     bool
+	}{
+		{name: "absent => true", yamlBody: "unlock_code: Ctrl+X\n", want: true},
+		{name: "false => false", yamlBody: "unlock_code: Ctrl+X\ntouch_id: false\n", want: false},
+		{name: "true => true", yamlBody: "unlock_code: Ctrl+X\ntouch_id: true\n", want: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			td := newTestDeps(t)
+			if err := os.MkdirAll(filepath.Dir(td.path), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(td.path, []byte(tt.yamlBody), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			cfg, _, err := td.loader.Load()
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got := config.NormalizeTouchID(cfg.TouchID); got != tt.want {
+				t.Errorf("NormalizeTouchID(cfg.TouchID) = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestNormalizeTouchID(t *testing.T) {
+	if !config.NormalizeTouchID(nil) {
+		t.Error("NormalizeTouchID(nil) = false, want true (absent key enables Touch ID)")
+	}
+	if config.NormalizeTouchID(new(false)) {
+		t.Error("NormalizeTouchID(*false) = true, want false")
+	}
+	if !config.NormalizeTouchID(new(true)) {
+		t.Error("NormalizeTouchID(*true) = false, want true")
+	}
+}
